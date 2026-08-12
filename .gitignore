@@ -1,0 +1,8 @@
+#Python notebook
+mnist_digit_recognizer.ipynb
+
+#Pycache
+__pycache__
+
+#idea
+.idea
