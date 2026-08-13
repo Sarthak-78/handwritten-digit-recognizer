@@ -93,7 +93,7 @@ def objective(trial):
     return accuracy
 
 study = optuna.load_study(study_name='val_accuracy-tuner', storage='sqlite:///optuna_study.db')
-study.optimize(objective, n_trials=1)
+study.optimize(objective, n_trials=3)
 params = study.best_params
 with open('best_params.pkl', 'wb') as f:
     pickle.dump(params, f)
