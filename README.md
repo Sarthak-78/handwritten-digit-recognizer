@@ -1,7 +1,8 @@
 # Handwritten Digit Recognizer
 
 **Author**: Sarthak | IIT Patna  
-**Objective**: Learning about MLPs and CNN Models
+**Objective**: Learning about MLPs and CNN Models  
+**Live Demo**: [https://handwritten-digit-recognizer-yspb.onrender.com/](https://handwritten-digit-recognizer-yspb.onrender.com/)
 
 ## Overview
 
@@ -135,6 +136,8 @@ Then open `http://127.0.0.1:8000` in your browser (works on both desktop and mob
 - `POST /predict` — Accepts `{"image": "<base64 PNG data URL>"}` and returns the predicted digit, confidence, all 10 class probabilities, inference time (`inference_ms`), and the `28×28` preprocessed input preview
 
 ## Deployment (Render)
+
+**Live App:** [https://handwritten-digit-recognizer-yspb.onrender.com/](https://handwritten-digit-recognizer-yspb.onrender.com/)
 
 Configure your Render Web Service with:
 - **Build Command:** `pip install -r requirements.txt`
