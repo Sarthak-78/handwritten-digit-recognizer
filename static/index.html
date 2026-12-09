@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MNIST Digit Recognizer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --top: #10b981;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (min-width: 680px) {
+      .grid {
+        grid-template-columns: 320px 1fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin: 0 0 0.85rem;
+    }
+
+    .canvas-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #draw-canvas {
+      width: min(280px, 76vw);
+      height: min(280px, 76vw);
+      background: #ffffff;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 0.65rem 0 0.9rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.65rem;
+      width: min(280px, 76vw);
+    }
+
+    button {
+      flex: 1;
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+
+    .pred-label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .pred-digit {
+      font-size: 3.5rem;
+      font-weight: 800;
+      line-height: 1;
+      margin: 0.2rem 0;
+    }
+
+    .pred-meta {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .pred-meta b {
+      color: var(--text);
+    }
+
+    .preview-box {
+      text-align: center;
+    }
+
+    .preview-box img {
+      width: 64px;
+      height: 64px;
+      image-rendering: pixelated;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #000000;
+    }
+
+    .preview-box span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .prob-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin: 0.38rem 0;
+      font-size: 0.88rem;
+    }
+
+    .prob-digit {
+      width: 1rem;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .prob-track {
+      flex: 1;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .prob-fill.top {
+      background: var(--top);
+    }
+
+    .prob-pct {
+      width: 3.4rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 1.5rem 0.5rem;
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>✍️ MNIST Digit Recognizer</h1>
+      <p class="subtitle">FastAPI + ONNX Runtime • Draw a digit from 0 to 9</p>
+    </header>
+
+    <div class="grid">
+      <section class="card canvas-wrap">
+        <h2 class="section-title">Draw a digit</h2>
+        <canvas id="draw-canvas" width="280" height="280"></canvas>
+        <p class="hint">Works with touch, stylus, or mouse</p>
+        <div class="actions">
+          <button id="clear-btn" class="btn-secondary" type="button">Clear</button>
+          <button id="predict-btn" class="btn-primary" type="button">Predict</button>
+        </div>
+      </section>
+
+      <section class="card" id="result-card">
+        <h2 class="section-title">Prediction</h2>
+        <div id="result-content" class="status">
+          Draw a digit on the canvas and tap <b>Predict</b>.
+        </div>
+      </section>
+    </div>
+
+    <footer>Built with ONNX Runtime • FastAPI • HTML5 Canvas</footer>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("draw-canvas");
+    const ctx = canvas.getContext("2d");
+    const clearBtn = document.getElementById("clear-btn");
+    const predictBtn = document.getElementById("predict-btn");
+    const resultContent = document.getElementById("result-content");
+
+    let drawing = false;
+    let hasInk = false;
+    let lastPoint = null;
+
+    function resetCanvas() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      hasInk = false;
+      lastPoint = null;
+      resultContent.className = "status";
+      resultContent.innerHTML = "Draw a digit on the canvas and tap <b>Predict</b>.";
+    }
+
+    function getPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+      };
+    }
+
+    function drawSegment(from, to) {
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 14;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      drawing = true;
+      hasInk = true;
+      lastPoint = getPoint(e);
+      drawSegment(lastPoint, { x: lastPoint.x + 0.01, y: lastPoint.y + 0.01 });
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drawing) return;
+      e.preventDefault();
+      const pt = getPoint(e);
+      drawSegment(lastPoint, pt);
+      lastPoint = pt;
+    });
+
+    function stopDrawing() {
+      drawing = false;
+      lastPoint = null;
+    }
+
+    canvas.addEventListener("pointerup", stopDrawing);
+    canvas.addEventListener("pointercancel", stopDrawing);
+
+    clearBtn.addEventListener("click", resetCanvas);
+
+    predictBtn.addEventListener("click", async () => {
+      if (!hasInk) {
+        resultContent.className = "status error";
+        resultContent.textContent = "Canvas is blank. Please draw a digit from 0 to 9.";
+        return;
+      }
+
+      predictBtn.disabled = true;
+      predictBtn.textContent = "Predicting...";
+
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: canvas.toDataURL("image/png") }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Prediction failed");
+        }
+
+        const bars = data.probabilities
+          .map((prob, digit) => {
+            const pct = (prob * 100).toFixed(1);
+            const topClass = digit === data.prediction ? " top" : "";
+            return `
+              <div class="prob-row">
+                <span class="prob-digit">${digit}</span>
+                <div class="prob-track">
+                  <div class="prob-fill${topClass}" style="width: ${pct}%"></div>
+                </div>
+                <span class="prob-pct">${pct}%</span>
+              </div>
+            `;
+          })
+          .join("");
+
+        resultContent.className = "";
+        resultContent.innerHTML = `
+          <div class="result-header">
+            <div>
+              <div class="pred-label">Predicted Digit</div>
+              <div class="pred-digit">${data.prediction}</div>
+              <div class="pred-meta">
+                Confidence: <b>${(data.confidence * 100).toFixed(2)}%</b> •
+                Inference: <b>${data.inference_ms} ms</b>
+              </div>
+            </div>
+            <div class="preview-box">
+              <img src="${data.processed_image}" alt="28x28 model input" />
+              <span>28×28 input</span>
+            </div>
+          </div>
+          ${bars}
+        `;
+      } catch (err) {
+        resultContent.className = "status error";
+        resultContent.textContent = err.message || "Error running prediction.";
+      } finally {
+        predictBtn.disabled = false;
+        predictBtn.textContent = "Predict";
+      }
+    });
+
+    resetCanvas();
+  </script>
+</body>
+</html>
